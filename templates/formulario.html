@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+
+{% block title %}Formulario de Registro{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <h2 class="form-title">
+            <i class="fas fa-user-plus me-2"></i>REGISTRO DE INTEGRANTES
+        </h2>
+        
+        <form method="POST" action="/formulario" enctype="multipart/form-data" id="registroForm">
+            <!-- Tipo de Comité -->
+            <div class="mb-4">
+                <label for="tipoComite" class="form-label required">
+                    <i class="fas fa-sitemap me-2"></i>TIPO DE ÁMBITO
+                </label>
+                <select class="form-select" id="tipoComite" name="tipo_comite" required>
+                    <option value="">Selecciona una opción</option>
+                    <option value="CDE" {% if tipoComite == 'CDE' %}selected{% endif %}>CDE (Comité Directivo Estatal)</option>
+                    <option value="CM" {% if tipoComite == 'CM' %}selected{% endif %}>CM (Comité Municipal)</option>
+                    <option value="CS" {% if tipoComite == 'CS' %}selected{% endif %}>CS (Comité Seccional)</option>
+                </select>
+            </div>
+
+            <!-- Campos condicionales -->
+            <div id="municipioGroup" class="mb-3" style="display: none;">
+                <label for="municipio" class="form-label required">
+                    <i class="fas fa-map-marker-alt me-2"></i>Municipio:
+                </label>
+                <select class="form-select" id="municipio" name="municipio">
+                    <option value="">Selecciona un municipio</option>
+                    {% for municipio in municipios %}
+                        <option value="{{ municipio }}">{{ municipio }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="seccionGroup" class="mb-3" style="display: none;">
+                <label for="seccion" class="form-label required">
+                    <i class="fas fa-hashtag me-2"></i>Número de Sección:
+                </label>
+                <input type="text" class="form-control" id="seccion" name="seccion" 
+                       maxlength="4" pattern="[0-9]{1,3}" placeholder="Ej: 123">
+            </div>
+
+            <select class="form-select" id="sector" name="sector">
+                <option value="">-- Selecciona un sector u organización --</option>
+                {% for sector in sectores %}
+                    <option value="{{ sector }}">{{ sector }}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Información Personal -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="estado" class="form-label">
+                            <i class="fas fa-flag me-2"></i>Entidad:
+                        </label>
+                        <input type="text" class="form-control" id="estado" name="estado" 
+                               value="{{ estado }}" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="cargo" class="form-label">
+                    <i class="fas fa-user-tie me-2"></i>CARGO:
+                </label>
+                <select id="cargo" name="cargo" class="form-select">
+                    <option value="">-- Selecciona --</option>
+                    {% for cargo in cargos %}
+                        <option value="{{ cargo }}">{{ cargo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3" id="otroCargoGroup" style="display:none;">
+                <label for="otroCargo" class="form-label required">
+                    <i class="fas fa-edit me-2"></i>Especifica el cargo:
+                </label>
+                <input type="text" class="form-control" id="otroCargo" name="otroCargo" 
+                       placeholder="Ingrese el cargo específico">
+            </div>
+
+            <!-- Datos Personales -->
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label required">
+                            <i class="fas fa-user me-2"></i>Nombre:
+                        </label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" 
+                               maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" required
+                               placeholder="Ingrese su nombre">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="apellido_p" class="form-label">Apellido Paterno:</label>
+                        <input type="text" class="form-control" id="apellido_p" name="apellido_p" 
+                               maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" 
+                               placeholder="Apellido paterno">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="apellido_m" class="form-label">Apellido Materno:</label>
+                        <input type="text" class="form-control" id="apellido_m" name="apellido_m" 
+                               maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" 
+                               placeholder="Apellido materno">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="clave" class="form-label">
+                            <i class="fas fa-id-card me-2"></i>Clave de Elector:
+                        </label>
+                        <input type="text" class="form-control" id="clave" name="clave" 
+                               maxlength="18" pattern="[A-Z0-9]{18}" placeholder="18 caracteres"
+                               style="text-transform: uppercase;">
+                    </div>
+                </div>    
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="seccion_ine" class="form-label">
+                            <i class="fas fa-hashtag me-2"></i>Sección (INE):
+                        </label>
+                        <input type="text" class="form-control" id="seccion_ine" name="seccion_ine" 
+                               maxlength="5" pattern="[0-9]{1,5}" placeholder="12345">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Celular -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="celular" class="form-label required">
+                            <i class="fas fa-phone me-2"></i>Teléfono Celular:
+                        </label>
+                        <input type="text" class="form-control" id="celular" name="celular" 
+                               maxlength="10" pattern="[0-9]{10}" required
+                               placeholder="10 dígitos sin espacios">
+                    </div>
+                </div>
+
+                <!-- Afiliado -->
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-check me-2"></i>¿Está afiliado?:
+                        </label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="afiliado" id="afiliado_si" value="Sí" required>
+                                <label class="form-check-label" for="afiliado_si">Sí</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="afiliado" id="afiliado_no" value="No" required>
+                                <label class="form-check-label" for="afiliado_no">No</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>  
+
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label for="generoSelect" class="form-label">
+                            <i class="fas fa-venus-mars me-2"></i>Género:
+                        </label>
+                        <select class="form-select" id="generoSelect" name="genero" required>
+                            <option value="" selected disabled>Selecciona un género</option>
+                            <option value="Masculino">Sin especificar/option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="No binario">No binario</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                        <input type="text" class="form-control mt-2" id="generoOtro" name="genero_otro" 
+                               placeholder="Especifica tu género" style="display:none;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="correo" class="form-label required">
+                    <i class="fas fa-envelope me-2"></i>Correo Electrónico:
+                </label>
+                <input type="email" class="form-control" id="correo" name="correo" required
+                       placeholder="ejemplo@correo.com">
+            </div>
+
+            <!-- Dirección -->
+            <h4 class="mb-3">
+                <i class="fas fa-home me-2"></i>Dirección
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="mb-3">
+                        <label for="calle" class="form-label">Calle:</label>
+                        <input type="text" class="form-control" id="calle" name="calle"
+                               maxlength="120" placeholder="Nombre de la calle">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="numero_ext" class="form-label">Núm. Exterior:</label>
+                        <input type="text" class="form-control" id="numero_ext" name="numero_ext"
+                               maxlength="10" placeholder="123">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label for="colonia" class="form-label">Colonia:</label>
+                        <input type="text" class="form-control" id="colonia" name="colonia"
+                               maxlength="120" placeholder="Nombre de la colonia">
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="mb-3">
+                        <label for="municipio_direccion" class="form-label">Municipio:</label>
+                        <input type="text" class="form-control" id="municipio_direccion" name="municipio_direccion"
+                               maxlength="120" placeholder="Municipio de residencia">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label for="codigo_postal" class="form-label">Código Postal:</label>
+                        <input type="text" class="form-control" id="codigo_postal" name="codigo_postal"
+                               maxlength="5" pattern="[0-9]{5}" placeholder="12345">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Redes Sociales -->
+            <h4 class="mb-3">
+                <i class="fas fa-share-alt me-2"></i>Redes Sociales
+            </h4>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="facebook" class="form-label">
+                            <i class="fab fa-facebook me-2"></i>Facebook:
+                        </label>
+                        <input type="text" class="form-control" id="facebook" name="facebook" 
+                               maxlength="250" placeholder="Usuario o enlace de Facebook">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="instagram" class="form-label">
+                            <i class="fab fa-instagram me-2"></i>Instagram:
+                        </label>
+                        <input type="text" class="form-control" id="instagram" name="instagram" 
+                               maxlength="250" placeholder="Usuario o enlace de Instagram">
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="twitter" class="form-label">
+                            <i class="fab fa-x-twitter me-2"></i>X (Twitter):
+                        </label>
+                        <input type="text" class="form-control" id="twitter" name="twitter" 
+                               maxlength="250" placeholder="Usuario o enlace de X">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="tiktok" class="form-label">
+                            <i class="fab fa-tiktok me-2"></i>TikTok:
+                        </label>
+                        <input type="text" class="form-control" id="tiktok" name="tiktok" 
+                               maxlength="250" placeholder="Usuario o enlace de TikTok">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Foto -->
+            <div class="mb-4">
+                <label for="foto" class="form-label">
+                    <i class="fas fa-camera me-2"></i>Fotografía
+                </label>
+                <input type="file" class="form-control" id="foto" name="foto" accept="image/*">
+                <div class="form-text">
+                    Formatos permitidos: PNG, JPG, JPEG, GIF. Tamaño máximo: 5MB
+                </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="d-flex gap-2 justify-content-end">
+                <button type="button" class="btn btn-outline-secondary" onclick="limpiarFormulario()">
+                    <i class="fas fa-eraser me-2"></i>Limpiar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-2"></i>GUARDAR REGISTRO
+                </button>
+            </div>
+        </form>
+    </div>
+
+  <!-- Tabla de Registros -->
+<div class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4><i class="fas fa-list me-2"></i>Mis Registros</h4>
+        <div class="btn-group">
+            <a href="{{ url_for('exportar', tipo='CDE') }}" class="btn btn-outline-success btn-sm">
+                <i class="fas fa-download me-1"></i>CDE
+            </a>
+            <a href="{{ url_for('exportar', tipo='CM') }}" class="btn btn-outline-success btn-sm">
+                <i class="fas fa-download me-1"></i>CM
+            </a>
+            <a href="{{ url_for('exportar', tipo='CS') }}" class="btn btn-outline-success btn-sm">
+                <i class="fas fa-download me-1"></i>CS
+            </a>
+        </div>
+    </div>
+
+    {% if registros %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>Tipo</th>
+                    <th>Cargo</th>
+                    <th>Foto</th>
+                    <th>Nombre Completo</th>
+                    <th>Celular</th>
+                    <th>Email</th>
+                    <th>Municipio/Sección</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for registro in registros %}
+                <tr>
+                    <td>
+                        <span class="badge bg-{{ 'primary' if registro.tipo_comite == 'CDE' else 'success' if registro.tipo_comite == 'CM' else 'info' }}">
+                            {{ registro.tipo_comite }}
+                        </span>
+                    </td>
+                    <td>{{ registro.cargo }}</td>
+                    <td>
+                        {% if registro.foto %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ registro.foto) }}" 
+                             alt="Foto" class="img-thumbnail me-2" 
+                             style="width:50px; height:50px; object-fit:cover;">
+                        {% else %}
+                            <span class="text-muted">Sin foto</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ registro.nombre }} {{ registro.apellido_p }} {{ registro.apellido_m }}</td>
+                    <td>{{ registro.celular }}</td>
+                    <td>{{ registro.correo }}</td>
+                    <td>
+                        {% if registro.municipio %}{{ registro.municipio }}{% endif %}
+                        {% if registro.seccion %}Sección: {{ registro.seccion }}{% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <a href="{{ url_for('editar', tipo=registro.tipo_comite, id=registro.id) }}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{{ url_for('eliminar', tipo=registro.tipo_comite, id=registro.id) }}" 
+                               class="btn btn-outline-danger btn-sm"
+                               onclick="return confirm('¿Está seguro de eliminar este registro?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+        <h5 class="text-muted">No hay registros aún</h5>
+        <p class="text-muted">Complete el formulario para crear su primer registro</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sector = document.getElementById('sector');
+    const tipoComiteSelect = document.getElementById('tipoComite');
+    const cargoSelect = document.getElementById('cargo');
+    const otroCargoGroup = document.getElementById('otroCargoGroup');
+    const otroCargoInput = document.getElementById('otroCargo');
+    const municipioGroup = document.getElementById('municipioGroup');
+    const seccionGroup = document.getElementById('seccionGroup');
+    const generoSelect = document.getElementById('generoSelect');
+    const generoOtro = document.getElementById('generoOtro');
+
+    generoSelect.addEventListener('change', function() {
+        if (this.value === 'Otro') {
+            generoOtro.style.display = 'block';
+            generoOtro.required = true;
+        } else {
+            generoOtro.style.display = 'none';
+            generoOtro.value = '';
+            generoOtro.required = false;
+        }
+    });
+
+    sector.selectedIndex = 0;
+    cargoSelect.selectedIndex = 0;
+    otroCargoGroup.style.display = 'none';
+    otroCargoInput.value = '';
+
+    const cargosPorComite = {
+        "CDE": ["PRESIDENTA(E)","SECRETARÍA(O) GENERAL","SECRETARÍA(O) DE ORGANIZACIÓN",
+                "SECRETARÍA(O) DE OPERACIÓN POLÍTICA","SECRETARÍA(O) DE ACCIÓN ELECTORAL",
+                "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN","SECRETARÍA(O) JURÍDICA Y DE TRANSPARENCIA",
+                "COORDINADORA(OR) DE REGISTRO PARTIDARIO","DELEGADA(O) GENERAL DEL CEN"],
+        "CM": ["PRESIDENTA(E)","SECRETARÍA(O) GENERAL","SECRETARÍA(O) DE ORGANIZACIÓN",
+               "SECRETARÍA(O) DE OPERACIÓN POLÍTICA","SECRETARÍA(O) DE ACCIÓN ELECTORAL",
+               "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN","SECRETARÍA(O) JURÍDICA Y DE TRANSPARENCIA"],
+        "CS": ["PRESIDENTA(E)","SECRETARÍA(O) DE ORGANIZACIÓN","SECRETARÍA(O) DE ACCIÓN ELECTORAL",
+               "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN","OTROS"]
+    };
+
+    const cargosExtra = ["COORDINARA(O)","DELEGADA(O)","OTROS"];
+    const cargosBase = cargoSelect.innerHTML;
+function actualizarCargos() {
+    const tipo = tipoComiteSelect.value;
+    const sectorValor = sector.value;
+    const prevCargo = cargoSelect.value;
+
+    // Reinicia opciones
+    cargoSelect.innerHTML = '<option value="">Selecciona un cargo</option>';
+
+    // Cargos por comité
+    if (tipo && cargosPorComite[tipo]) {
+        cargosPorComite[tipo].forEach(c => {
+            // Evitar duplicar OTROS
+            if (c !== "OTROS") {
+                const option = document.createElement('option');
+                option.value = c;
+                option.textContent = c;
+                cargoSelect.appendChild(option);
+            }
+        });
+    }
+
+    // Cargos extra si hay sector (pero sin OTROS, porque se agregará siempre al final)
+    if (sectorValor && sectorValor !== '') {
+        cargosExtra.forEach(c => {
+            if (c !== "OTROS") {
+                const option = document.createElement('option');
+                option.value = c;
+                option.textContent = c;
+                cargoSelect.appendChild(option);
+            }
+        });
+    }
+
+    // Agregar siempre "OTROS" al final
+    const optionOtros = document.createElement('option');
+    optionOtros.value = "OTROS";
+    optionOtros.textContent = "OTROS";
+    cargoSelect.appendChild(optionOtros);
+
+    // Mantener selección previa si aplica
+    for (let i = 0; i < cargoSelect.options.length; i++) {
+        if (cargoSelect.options[i].value === prevCargo) {
+            cargoSelect.selectedIndex = i;
+            break;
+        }
+    }
+
+    // Mostrar input extra si es "OTROS"
+    if (cargoSelect.value === "OTROS") {
+        otroCargoGroup.style.display = "block";
+        otroCargoInput.required = true;
+    } else {
+        otroCargoGroup.style.display = "none";
+        otroCargoInput.value = "";
+        otroCargoInput.required = false;
+    }
+}
+
+
+    sector.addEventListener('change', actualizarCargos);
+    cargoSelect.addEventListener('change', actualizarCargos);
+
+    tipoComiteSelect.addEventListener('change', function() {
+        const tipo = this.value;
+        municipioGroup.style.display = tipo === 'CM' ? 'block' : 'none';
+        seccionGroup.style.display = tipo === 'CS' ? 'block' : 'none';
+
+        const municipioSelect = document.getElementById('municipio');
+        const seccionInput = document.getElementById('seccion');
+        municipioSelect.required = tipo === 'CM';
+        seccionInput.required = tipo === 'CS';
+
+        actualizarCargos();
+    });
+
+    // Validación de celular en tiempo real
+    document.getElementById('celular').addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+
+    // Convertir clave a mayúsculas
+    document.getElementById('clave').addEventListener('input', function() {
+        this.value = this.value.toUpperCase();
+    });
+
+    const form = document.getElementById('registroForm');
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    actualizarCargos();
+});
+
+function limpiarFormulario() {
+    if (confirm('¿Está seguro de limpiar todos los campos?')) {
+        document.getElementById('registroForm').reset();
+        document.getElementById('municipioGroup').style.display = 'none';
+        document.getElementById('seccionGroup').style.display = 'none';
+        document.getElementById('otroCargoGroup').style.display = 'none';
+        document.getElementById('registroForm').classList.remove('was-validated');
+    }
+}
+</script>
+
+{% endblock %}
+

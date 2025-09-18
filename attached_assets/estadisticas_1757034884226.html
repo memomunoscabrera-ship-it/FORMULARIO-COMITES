@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Estadísticas</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Contenedor de gráficos en fila */
+        .graficos-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            gap: 20px;
+            flex-wrap: wrap; /* Ajusta en pantallas pequeñas */
+        }
+
+        /* Tamaño de cada canvas */
+        .grafico {
+            width: 300px;   /* Ancho del gráfico */
+            height: 300px;  /* Alto del gráfico */
+        }
+    </style>
+</head>
+<body
+    id="estadisticas-body"
+    data-total-cde="{{ total_cde or 0 }}"
+    data-max-cde="{{ total_cde_max or 0 }}"
+    data-total-cm="{{ total_cm or 0 }}"
+    data-max-cm="{{ total_cm_max or 0 }}"
+    data-total-cs="{{ total_cs or 0 }}"
+    data-max-cs="{{ total_cs_max or 0 }}"
+>
+<h1>
+    Estadísticas {{ 'Globales' if es_maestro else 'del Estado ' + (estado_usuario or '') }}
+</h1>
+
+<div class="graficos-container">
+    <div>
+        <h2>CDE</h2>
+        <canvas id="graficoCDE" class="grafico"></canvas>
+    </div>
+    <div>
+        <h2>CM</h2>
+        <canvas id="graficoCM" class="grafico"></canvas>
+    </div>
+    <div>
+        <h2>CS</h2>
+        <canvas id="graficoCS" class="grafico"></canvas>
+    </div>
+</div>
+
+{% if es_maestro %}
+<h3>Detalle CM por Estado</h3>
+<ul>
+{% for fila in cm_por_estado %}
+    <li>{{ fila.estado }}: {{ fila.enviados }} municipios enviados</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% if es_maestro or estado_usuario %}
+<h3>Detalle Municipios CM - {{ estado_detalle }}</h3>
+<form method="GET" action="{{ url_for('estadisticas') }}">
+    <select name="estado_detalle" onchange="this.form.submit()">
+        {% for est in estados %}
+        <option value="{{ est }}" {% if est==estado_detalle %}selected{% endif %}>{{ est }}</option>
+        {% endfor %}
+    </select>
+</form>
+
+<ul>
+{% for m in detalle_municipios %}
+    <li>{{ m.municipio }}: {{ m.enviados }} registros enviados</li>
+{% endfor %}
+</ul>
+
+<h3>Detalle Secciones CS - {{ estado_detalle }}</h3>
+<ul>
+{% for s in detalle_secciones %}
+    <li>Sección {{ s.seccion }}: {{ s.enviados }} registros enviados</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<script>
+    // Leer datos desde atributos data-* del body
+    const body = document.getElementById('estadisticas-body');
+
+    const totalCDE = Number(body.dataset.totalCde);
+    const maxCDE   = Number(body.dataset.maxCde);
+
+    const totalCM  = Number(body.dataset.totalCm);
+    const maxCM    = Number(body.dataset.maxCm);
+
+    const totalCS  = Number(body.dataset.totalCs);
+    const maxCS    = Number(body.dataset.maxCs);
+
+    // Crear gráficos Chart.js con Enviados = rojo y Pendientes = gris
+    const ctxCDE = document.getElementById('graficoCDE').getContext('2d');
+    new Chart(ctxCDE, {
+        type: 'pie',
+        data: {
+            labels: ['Enviados', 'Pendientes'],
+            datasets: [{
+                data: [totalCDE, maxCDE - totalCDE],
+                backgroundColor: ['#FF0000', '#C0C0C0']
+            }]
+        }
+    });
+
+    const ctxCM = document.getElementById('graficoCM').getContext('2d');
+    new Chart(ctxCM, {
+        type: 'pie',
+        data: {
+            labels: ['Enviados', 'Pendientes'],
+            datasets: [{
+                data: [totalCM, maxCM - totalCM],
+                backgroundColor: ['#FF0000', '#C0C0C0']
+            }]
+        }
+    });
+
+    const ctxCS = document.getElementById('graficoCS').getContext('2d');
+    new Chart(ctxCS, {
+        type: 'pie',
+        data: {
+            labels: ['Enviados', 'Pendientes'],
+            datasets: [{
+                data: [totalCS, maxCS - totalCS],
+                backgroundColor: ['#FF0000', '#C0C0C0']
+            }]
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Formulario de Registro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1500px;
+            margin-top: 50px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .form-section {
+            display: none;
+            margin-top: 20px;
+        }
+        .form-title {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+
+<body>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    {% for msg in messages %}
+      <div class="alert alert-success">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div class="container">
+    <h2 class="form-title">REGISTRO DE INTEGRANTES</h2>
+<form method="POST" 
+      action="{% if registro_editar %}/editar/{{ tipoComite }}/{{ registro_editar.id }}{% else %}/formulario{% endif %}"
+      enctype="multipart/form-data">
+
+
+        <div class="mb-3">
+            <label for="tipoComite" class="form-label">TIPO DE ÁMBITO</label>
+            <select class="form-select" id="tipoComite" name="tipo_comite" required>
+                <option value="">Selecciona una opción</option>
+                <option value="CDE" {% if tipoComite == 'CDE' %}selected{% endif %}>CDE (Comité Directivo Estatal)</option>
+                <option value="CM" {% if tipoComite == 'CM' %}selected{% endif %}>CM (Comité Municipal)</option>
+                <option value="CS" {% if tipoComite == 'CS' %}selected{% endif %}>CS (Comité Seccional)</option>
+            </select>
+        </div>
+
+
+
+        <div id="sectorOpcional" class="mb-3 form-section">
+            <label for="sector" class="form-label">SECTOR u ORGANIZACIÓN (si pertenece a un sector u organización):</label>
+            <select class="form-select" id="sector" name="sector">
+                <option value="">Sin dato</option>
+                {% for sector in sectores %}
+                    <option value="{{ sector }}" {% if registro_editar and registro_editar.sector == sector %}selected{% endif %}>{{ sector }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div id="seccionOpcional" class="mb-3 form-section">
+            <label for="seccion" class="form-label">Número de Sección:</label>
+            <input type="text" class="form-control" id="seccion" name="seccion" maxlength="4" pattern="[0-9]{1,4}" value="{% if registro_editar %}{{ registro_editar.seccion }}{% endif %}">
+        </div>
+
+        <div id="datosFormulario" class="form-section">
+            <div class="mb-3">
+                <label for="estado" class="form-label">Entidad:</label>
+                <input type="text" class="form-control" id="estado" name="estado" value="{{ estado }}" readonly>
+            </div>
+
+<div id="municipioGroup" class="mb-3" style="display: none;">
+    <label for="municipio" class="form-label">Municipio:</label>
+    <select class="form-select" id="municipio" name="municipio" required>
+        <option value="">Selecciona un municipio</option>
+        {% for municipio in municipios %}
+            <option value="{{ municipio }}" {% if registro_editar and registro_editar.municipio == municipio %}selected{% endif %}>{{ municipio }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+            
+
+<div class="mb-3">
+    <label for="cargo" class="form-label">Proporcione su Cargo:</label>
+    <select class="form-select" id="cargo" name="cargo" required>
+        <option value="">Selecciona un cargo</option>
+        <!-- Las opciones se llenarán dinámicamente con JS -->
+    </select>
+</div>
+            <div class="mb-3" id="otroCargoGroup" style="display:none;">
+                <label for="otroCargo" class="form-label">Especifica el cargo:</label>
+                <input type="text" class="form-control" id="otroCargo" name="otroCargo" value="{% if registro_editar and registro_editar.cargo not in cargosPorComite[registro_editar.tipo_comite] %}{{ registro_editar.cargo }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+                <label for="nombre" class="form-label">Nombre :</label>
+                <input type="text" class="form-control" id="nombre" name="nombre" maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" value="{% if registro_editar %}{{ registro_editar.nombre }}{% endif %}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="apellido_p" class="form-label">Apellido Paterno:</label>
+                <input type="text" class="form-control" id="apellido_p" name="apellido_p" maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" value="{% if registro_editar %}{{ registro_editar.apellido_p }}{% endif %}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="apellido_m" class="form-label">Apellido Materno:</label>
+                <input type="text" class="form-control" id="apellido_m" name="apellido_m" maxlength="120" pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}" value="{% if registro_editar %}{{ registro_editar.apellido_m }}{% endif %}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="clave" class="form-label">Clave:</label>
+                <input type="text" class="form-control" id="clave" name="clave" maxlength="18" pattern="[A-Z0-9]{18}" value="{% if registro_editar %}{{ registro_editar.clave }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+                <label for="telefono" class="form-label">Número de teléfono celular (10 dígitos):</label>
+                <input type="text" class="form-control" id="telefono" name="telefono" maxlength="10" pattern="[0-9]{10}" value="{% if registro_editar %}{{ registro_editar.celular }}{% endif %}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="correo" class="form-label">Correo electrónico:</label>
+                <input type="email" class="form-control" id="correo" name="correo" value="{% if registro_editar %}{{ registro_editar.correo }}{% endif %}" required>
+            </div>
+<h3 style="color:#000000; margin-bottom:10px;">Dirección</h3>
+
+<!-- Fila 1 -->
+<div class="direccion-fila">
+    <div class="campo flex-3">
+        <label for="calle">Calle</label>
+        <input type="text" class="form-control" id="calle" name="calle"
+               maxlength="120"
+               pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .,#-]{1,120}"
+               value="{% if registro_editar %}{{ registro_editar.calle }}{% endif %}">
+    </div>
+    <div class="campo flex-1">
+        <label for="numero_ext">Num. Ext.</label>
+        <input type="text" class="form-control" id="numero_ext" name="numero_ext"
+               maxlength="10"
+               pattern="[A-Za-z0-9]{1,10}"
+               value="{% if registro_editar %}{{ registro_editar.numero_ext }}{% endif %}">
+    </div>
+</div>
+
+<!-- Fila 2 -->
+<div class="direccion-fila">
+    <div class="campo">
+        <label for="colonia">Colonia</label>
+        <input type="text" class="form-control" id="colonia" name="colonia"
+               maxlength="120"
+               pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ0-9 .,#-]{1,120}"
+               value="{% if registro_editar %}{{ registro_editar.colonia }}{% endif %}">
+    </div>
+    <div class="campo">
+        <label for="municipio_direccion">Municipio</label>
+        <input type="text" class="form-control" id="municipio_direccion" name="municipio_direccion"
+               maxlength="120"
+               pattern="[A-Za-zÁÉÍÓÚÑáéíóúñ ]{1,120}"
+               value="{% if registro_editar %}{{ registro_editar.municipio_direccion }}{% endif %}">
+    </div>
+    <div class="campo">
+        <label for="codigo_postal">C.P.</label>
+        <input type="text" class="form-control" id="codigo_postal" name="codigo_postal"
+               maxlength="10"
+               pattern="[0-9]{5}"
+               value="{% if registro_editar %}{{ registro_editar.codigo_postal }}{% endif %}">
+    </div>
+</div>
+
+
+<style>
+/* Fila flexible */
+.direccion-fila {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+/* Campo general (igual que los demás inputs) */
+.campo {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+/* Ajuste de proporciones */
+.flex-3 { flex: 3; }  /* Calle más ancha */
+.flex-1 { flex: 1; }  /* Num. Ext. más chico */
+
+</style>
+
+
+
+            <div class="mb-3">
+                <label for="facebook" class="form-label">Facebook (enlace o nombre):</label>
+                <input type="text" class="form-control" id="facebook" name="facebook" maxlength="250" value="{% if registro_editar %}{{ registro_editar.facebook }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+                <label for="instagram" class="form-label">Instagram (enlace o nombre):</label>
+                <input type="text" class="form-control" id="instagram" name="instagram" maxlength="250" value="{% if registro_editar %}{{ registro_editar.instagram }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+                <label for="twitter" class="form-label">X (Twitter) (enlace o nombre):</label>
+                <input type="text" class="form-control" id="twitter" name="twitter" maxlength="250" value="{% if registro_editar %}{{ registro_editar.twitter }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+                <label for="tiktok" class="form-label">TikTok (enlace o nombre):</label>
+                <input type="text" class="form-control" id="tiktok" name="tiktok" maxlength="250" value="{% if registro_editar %}{{ registro_editar.tiktok }}{% endif %}">
+            </div>
+
+            <div class="mb-3">
+               <label for="foto" class="form-label">FOTO</label>
+               {% if registro_editar and registro_editar['foto'] %}
+               <p>Archivo actual: {{ registro_editar['foto'] }}</p>
+               {% endif %}
+               <input type="file" class="form-control" id="fotoInput" name="foto" accept="image/*">
+               <div class="modal fade" id="fotoModal" tabindex="-1" aria-labelledby="fotoModalLabel" aria-hidden="true">
+
+<!-- mMODULO DE ROTACION DE FOTO -->
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="fotoModalLabel">Editar Foto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body text-center">
+        <canvas id="fotoCanvas" style="border:1px solid #ccc; max-width:100%;"></canvas>
+        <div class="mt-2">
+          <button type="button" id="rotateLeft" class="btn btn-secondary btn-sm">⟲ Rotar izquierda</button>
+          <button type="button" id="rotateRight" class="btn btn-secondary btn-sm">⟳ Rotar derecha</button>
+          <button type="button" id="confirmarFoto" class="btn btn-primary btn-sm">Listo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">ENVIAR</button>
+            <button type="button" class="btn btn-danger ms-2" onclick="cancelarRegistro()">CANCELAR Y SALIR</button>
+
+            {% if registro_editar %}
+            <input type="hidden" name="id" value="{{ registro_editar.id }}">
+            {% endif %}
+
+        </div>
+    </form>
+
+<!-- TABLA DE REGISTROS DEL USUARIO -->
+<div class="mt-5">
+    <h4 class="text-center mb-3">Mis Registros</h4>
+
+    {% if registros %}
+    <div class="table-responsive" style="max-height:800px; overflow-y:auto;">
+        <table class="table table-striped table-bordered table-sm text-center">
+            <thead class="table-dark">
+                <tr>
+                   <th>COMITÉ</th>
+                   <th>SECTOR</th>
+                   <th>MUNICIPIO</th>
+                   <th>SECCIÓN</th>
+                   <th>CARGO</th>
+                   <th>FOTO</th>
+                   <th>NOMBRE</th>
+                   <th>APELLIDO PATERNO</th>
+                   <th>APELLIDO MATERNO</th>
+                   <th>CLAVE</th>
+                   <th>CELULAR</th>
+                   <th>CORRREO</th>
+                   <th>FACEBOOK</th>
+                   <th>INSTAGRAM</th>
+                   <th>TWITTER</th>
+                   <th>TIKTOK</th>
+                   <th>BORRAR</th>
+                   <th>EDITAR</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in registros %}
+                <tr>
+                    <td>{{ reg.tipo_comite or '' }}</td>
+                    <td>{{ reg.sector or '' }}</td>
+                    <td>{{ reg.municipio or '' }}</td>
+                    <td>{{ reg.seccion or '' }}</td>
+                    <td>{{ reg.cargo or '' }}</td>
+                    <td>
+                        {% if reg.foto %}
+                            <img src="{{ url_for('static', filename=reg.foto) }}" alt="Foto del registro" style="width:80px; height:auto;">
+                        {% else %}
+                            Sin foto
+                        {% endif %}
+                    </td>
+                    <td>{{ reg.nombre or '' }}</td>
+                    <td>{{ reg.apellido_p or '' }}</td>
+                    <td>{{ reg.apellido_m or '' }}</td>
+                    <td>{{ reg.clave or '' }}</td>
+                    <td>{{ reg.celular or '' }}</td>
+                    <td>{{ reg.correo or '' }}</td>
+                    <td>{{ reg.facebook or '' }}</td>
+                    <td>{{ reg.instagram or '' }}</td>
+                    <td>{{ reg.twitter or '' }}</td>
+                    <td>{{ reg.tiktok or '' }}</td>
+                    <td>
+                        <a href="{{ url_for('eliminar', tipo=reg.tipo_comite, id=reg.id) }}" class="btn btn-danger btn-sm">ELIMINAR</a>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('editar', tipo=reg.tipo_comite, id=reg.id) }}" class="btn btn-primary btn-sm">EDITAR</a>
+                    </td>
+                    
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center">No tienes registros aún.</p>
+    {% endif %}
+</div>
+
+<div id="botones-descarga">
+    <h3>Descargar tus registros</h3>
+    <div class="botones-descarga">
+        <a class="btn-descarga" href="{{ url_for('descargar', formato='txt') }}">TXT</a>
+        <a class="btn-descarga" href="{{ url_for('descargar', formato='csv') }}">CSV</a>
+        <a class="btn-descarga" href="{{ url_for('descargar', formato='sql') }}">SQL</a>
+    </div>
+</div>
+
+
+        <div class="mb-3" id="btnSalir">
+            <a href="{{ url_for('logout') }}" class="btn btn-danger w-100">Salir</a>
+        </div>
+<style>
+    .botones-descarga {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .btn-descarga {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #28a745;
+        color: white;
+        font-weight: bold;
+        text-decoration: none;
+        border-radius: 5px;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-descarga:hover {
+        background-color: #218838;
+    }
+</style>
+
+
+<hr>
+
+<script>
+    
+const tipoComiteSelect = document.getElementById('tipoComite');
+const municipioGroup = document.getElementById('municipioGroup');
+const datosFormulario = document.getElementById('datosFormulario');
+const sectorOpcional = document.getElementById('sectorOpcional');
+const seccionOpcional = document.getElementById('seccionOpcional');
+const cargoSelect = document.getElementById('cargo');
+const otroCargoInput = document.getElementById('otroCargo');
+const btnSalir = document.getElementById('btnSalir');
+
+cargosPorComite = {
+        "CDE": [
+            "PRESIDENTA(E)", "SECRETARÍA(O) GENERAL", "SECRETARÍA(O) DE ORGANIZACIÓN",
+            "SECRETARÍA(O) DE OPERACIÓN POLÍTICA", "SECRETARÍA(O) DE ACCIÓN ELECTORAL",
+            "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN", "SECRETARÍA(O) JURÍDICA Y DE TRANSPARENCIA",
+            "COORDINADORA(OR) DE REGISTRO PARTIDARIO", "DELEGADA(O) GENERAL DEL CEN", "OTROS"
+        ],
+        "CM": [
+            "PRESIDENTA(E)", "SECRETARÍA(O) GENERAL", "SECRETARÍA(O) DE ORGANIZACIÓN",
+            "SECRETARÍA(O) DE OPERACIÓN POLÍTICA", "SECRETARÍA(O) DE ACCIÓN ELECTORAL",
+            "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN", "SECRETARÍA(O) JURÍDICA Y DE TRANSPARENCIA", "OTROS"
+        ],
+        "CS": [
+            "PRESIDENTA(E)", "SECRETARÍA(O) DE ORGANIZACIÓN",
+            "SECRETARÍA(O) DE ACCIÓN ELECTORAL", "SECRETARÍA(O) DE FINANZAS Y ADMINISTRACIÓN", "OTROS"
+        ]
+    }
+    // Valores para edición
+    const tipoComiteInicial = "{{ tipoComite }}";
+    const cargoEditar = "{{ registro_editar.cargo if registro_editar else '' }}";
+    const otroCargoEditar = "{{ registro_editar.otro_cargo if registro_editar else '' }}";
+
+const sectorSelect = document.getElementById('sector');
+
+function cargarCargos(tipo) {
+    cargoSelect.innerHTML = '<option value="">Selecciona un cargo</option>';
+    let cargos = cargosPorComite[tipo] || [];
+
+    const sector = sectorSelect.value;
+    if (sector && sector !== "Sin dato") {
+        cargos = ["DELEGADA(O)", "COORDINADORA(O)"];
+    }
+
+    cargos.forEach(c => {
+        const option = document.createElement('option');
+        option.value = c;
+        option.textContent = c;
+
+        // Mantener el valor existente al editar
+        if (cargoEditar === c) {
+            option.selected = true;
+        }
+
+        cargoSelect.appendChild(option);
+    });
+
+    mostrarOtroCargo();
+}
+
+// Evento al cambiar el sector
+sectorSelect.addEventListener('change', () => {
+    const tipo = tipoComiteSelect.value;
+    cargarCargos(tipo);
+});
+
+    function mostrarOtroCargo() {
+        if (cargoSelect.value === 'OTROS') {
+            otroCargoGroup.style.display = 'block';
+            otroCargoInput.value = cargoEditar === 'OTROS' ? otroCargoEditar : '';
+        } else {
+            otroCargoGroup.style.display = 'none';
+            otroCargoInput.value = '';
+        }
+    }
+
+    // Inicializar formulario
+    datosFormulario.style.display = tipoComiteInicial ? 'block' : 'none';
+    municipioGroup.style.display = (tipoComiteInicial === 'CM' || tipoComiteInicial === 'CS') ? 'block' : 'none';
+    sectorOpcional.style.display = (tipoComiteInicial === 'CDE' || tipoComiteInicial === 'CM') ? 'block' : 'none';
+    seccionOpcional.style.display = (tipoComiteInicial === 'CS') ? 'block' : 'none';
+    btnSalir.style.display = tipoComiteInicial ? 'none' : 'block';
+    tipoComiteSelect.value = tipoComiteInicial;
+    cargarCargos(tipoComiteInicial);
+
+    // Eventos
+    tipoComiteSelect.addEventListener('change', () => {
+        const tipo = tipoComiteSelect.value;
+        datosFormulario.style.display = tipo ? 'block' : 'none';
+        municipioGroup.style.display = (tipo === 'CM' || tipo === 'CS') ? 'block' : 'none';
+        sectorOpcional.style.display = (tipo === 'CDE' || tipo === 'CM') ? 'block' : 'none';
+        seccionOpcional.style.display = (tipo === 'CS') ? 'block' : 'none';
+        btnSalir.style.display = tipo ? 'none' : 'block';
+        cargarCargos(tipo);
+    });
+
+    cargoSelect.addEventListener('change', mostrarOtroCargo);
+
+    cargoSelect.addEventListener('change', () => {
+        otroCargoGroup.style.display = (cargoSelect.value === 'OTROS') ? 'block' : 'none';
+    });
+
+    function mostrarMensaje() {
+        alert("✅ Registro completado correctamente.");
+        return true;
+    }
+
+    function cancelarRegistro() {
+        if (confirm("¿Estás seguro de que quieres cancelar el registro y salir?")) {
+            window.location.href = "/";
+        }
+    }
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const tipoComiteSelect = document.getElementById('tipoComite');
+    const municipioGroup   = document.getElementById('municipioGroup');
+    const municipioSelect  = document.getElementById('municipio');
+
+    function actualizarMunicipio() {
+      const tipo = tipoComiteSelect.value;
+      if (tipo === 'CM') {
+        municipioGroup.style.display = 'block';
+        municipioSelect.setAttribute('required', '');
+      } else {
+        municipioGroup.style.display = 'none';
+        municipioSelect.removeAttribute('required');
+        municipioSelect.value = '';
+      }
+    }
+
+    tipoComiteSelect.addEventListener('change', actualizarMunicipio);
+    actualizarMunicipio(); // al cargar
+  });
+</script>
+<script>
+let fotoInput = document.getElementById('fotoInput');
+let canvas = document.getElementById('fotoCanvas');
+let ctx = canvas.getContext('2d');
+let img = new Image();
+let currentAngle = 0;
+
+fotoInput.addEventListener('change', function(e) {
+    if(this.files && this.files[0]) {
+        let reader = new FileReader();
+        reader.onload = function(ev) {
+            img.src = ev.target.result;
+        }
+        reader.readAsDataURL(this.files[0]);
+        currentAngle = 0;
+        let fotoModal = new bootstrap.Modal(document.getElementById('fotoModal'));
+        fotoModal.show();
+    }
+});
+
+img.onload = function() {
+    drawImageRotated();
+}
+
+function drawImageRotated() {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width/2, canvas.height/2);
+    ctx.rotate(currentAngle * Math.PI/180);
+    ctx.drawImage(img, -img.width/2, -img.height/2);
+    ctx.restore();
+}
+
+document.getElementById('rotateLeft').addEventListener('click', function(){
+    currentAngle -= 90;
+    drawImageRotated();
+});
+
+document.getElementById('rotateRight').addEventListener('click', function(){
+    currentAngle += 90;
+    drawImageRotated();
+});
+
+document.getElementById('confirmarFoto').addEventListener('click', function(){
+    canvas.toBlob(function(blob){
+        let file = new File([blob], fotoInput.files[0].name, {type: "image/jpeg"});
+        let dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fotoInput.files = dataTransfer.files;
+        let fotoModal = bootstrap.Modal.getInstance(document.getElementById('fotoModal'));
+        fotoModal.hide();
+    }, 'image/jpeg', 0.95);
+});
+
+</script>
+<script>
+    const selectComite = document.getElementById('tipoComite');
+    const botones = document.getElementById('botones-descarga');
+
+    function actualizarDescarga() {
+        if (selectComite.value === '') {
+            botones.style.display = 'block'; // Mostrar botones
+        } else {
+            botones.style.display = 'none';  // Ocultar botones
+        }
+    }
+
+    // Inicializa visibilidad al cargar la página
+    actualizarDescarga();
+
+    // Cambiar visibilidad al cambiar la selección
+    selectComite.addEventListener('change', actualizarDescarga);
+</script>
+</body>
+</html>

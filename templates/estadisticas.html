@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Estadísticas{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- Encabezado -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-chart-bar me-2"></i>
+            Estadísticas {{ 'Globales' if es_maestro else 'del Estado ' + (estado_usuario or '') }}
+        </h2>
+        <a href="{{ url_for('formulario') }}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Volver
+        </a>
+    </div>
+
+    <!-- Totales generales y Distribución de Comités -->
+    <div class="row mb-5">
+        <!-- Totales Generales -->
+        <div class="col-md-6">
+            <div class="card text-center border-dark">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Totales Generales</h5>
+                </div>
+                <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                    <h4>Total de registros: {{ (total_cde or 0) + (total_cm or 0) + (total_cs or 0) }}</h4>
+                    <div style="height: 200px; width:100%; max-width:300px; position:relative;">
+                        <canvas id="graficoAfiliados"></canvas>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <h5>Afiliados: {{ afiliados['si'] | default(0) }} | No Afiliados: {{ afiliados['no'] | default(0) }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Distribución de Comités -->
+        <div class="col-md-6">
+            <div class="card text-center">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Distribución de Comités</h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <!-- Gráfica -->
+                    <div style="height:250px; width:60%; position:relative;">
+                        <canvas id="graficoDistribucion"></canvas>
+                    </div>
+                    <!-- Totales por comité -->
+                    <div style="width:35%; text-align:left; padding: 1rem; background-color:#f8f9fa; border-radius:0.5rem; box-shadow:0 0.125rem 0.25rem rgba(0,0,0,0.1);">
+                        <p><span style="color:#dc3545; font-weight:bold;">CDE:</span> {{ total_cde or 0 }}</p>
+                        <p><span style="color:#000000; font-weight:bold;">CM:</span> {{ total_cm or 0 }}</p>
+                        <p><span style="color:#6c757d; font-weight:bold;">CS:</span> {{ total_cs or 0 }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contactos -->
+    <div class="row mb-5">
+        {% for campo in ['correo','facebook','instagram','twitter','tiktok','celular'] %}
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0 text-capitalize">{{ campo }}</h5>
+                </div>
+                <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                    <div style="height:200px; width:100%; max-width:250px; position:relative;">
+                        <canvas id="grafico_{{ campo }}"></canvas>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">
+                            Con: {{ conteo_contactos[campo]['con'] | default(0) }} |
+                            Sin: {{ conteo_contactos[campo]['sin'] | default(0) }} |
+                            Total: {{ (conteo_contactos[campo]['con'] | default(0)) + (conteo_contactos[campo]['sin'] | default(0)) }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- CDE y CM con/sin sector -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">CDE con/sin sector</h5>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div style="height:250px; width:80%; position:relative;">
+                        <canvas id="graficoCDE"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">CM con/sin sector</h5>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div style="height:250px; width:80%; position:relative;">
+                        <canvas id="graficoCM"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sectores -->
+    <div class="row mb-5">
+        {% if conteo_sectores %}
+            {% set mitad = (conteo_sectores|length // 2) + (conteo_sectores|length % 2) %}
+            <div class="col-md-6">
+                <table class="table table-striped">
+                    <thead><tr><th>Sector</th><th>Total</th></tr></thead>
+                    <tbody>
+                        {% for s in conteo_sectores[:mitad] %}
+                        <tr>
+                            <td>{{ s.sector }}</td>
+                            <td>{{ s.total }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-striped">
+                    <thead><tr><th>Sector</th><th>Total</th></tr></thead>
+                    <tbody>
+                        {% for s in conteo_sectores[mitad:] %}
+                        <tr>
+                            <td>{{ s.sector }}</td>
+                            <td>{{ s.total }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="col-12 text-muted">No hay sectores registrados.</div>
+        {% endif %}
+    </div>
+
+    <!-- Secciones Prioritarias -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>Secciones Prioritarias</h5>
+                </div>
+                <div class="card-body d-flex flex-column align-items-center">
+                    {% if secciones_prioritarias_stats.total > 0 %}
+                        <div style="display:flex; justify-content:center; align-items:center; height:300px; position:relative;">
+                            <canvas id="graficoSeccionesPrioritarias" style="max-width:400px; width:100%;"></canvas>
+                        </div>
+                        <div class="mt-3 text-center">
+                            <span class="badge bg-success">Registradas: {{ secciones_prioritarias_stats.registradas }}</span>
+                            <span class="badge bg-secondary">Sin registro: {{ secciones_prioritarias_stats.total - secciones_prioritarias_stats.registradas }}</span>
+                            <span class="badge bg-dark">Total: {{ secciones_prioritarias_stats.total }}</span>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No hay secciones prioritarias definidas para este estado.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Municipios -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Municipios con Más Registros</h5>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div style="height:250px; width:80%; position:relative;">
+                        <canvas id="graficoMunicipios"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    Registros por municipios prioritarios
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div style="height:250px; width:80%; position:relative;">
+                        <canvas id="graficoMunicipiosPrioritarios"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if es_maestro %}
+    <!-- Estados -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-map me-2"></i>Estados con Más Registros</h5>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div style="height:250px; width:80%; position:relative;">
+                        <canvas id="graficoEstados"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Últimos 5 registros -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Últimos 5 Registros</h5>
+                </div>
+                <div class="card-body">
+                    {% if ultimos_registros %}
+                        <div class="list-group">
+                            {% for registro in ultimos_registros %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">
+                                            <span class="badge bg-primary">{{ registro.tipo }}</span>
+                                            {{ registro.nombre }} {{ registro.apellido_p }}
+                                        </h6>
+                                        <small>
+                                            {% if registro.fecha_registro %}
+                                                {{ registro.fecha_registro.strftime('%d/%m/%Y %H:%M') }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <p class="mb-1"><strong>{{ registro.cargo }}</strong></p>
+                                    <small class="text-muted">{{ registro.estado }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                            <p>No hay registros disponibles</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    const primaryColor = '#dc3545';
+    const secondaryColor = '#6c757d';
+    const darkColor = '#000000';
+    const greenColor = '#28a745';
+
+    // Variables desde backend con valores por defecto
+    const total_cde = {{ total_cde | default(0) }};
+    const total_cm = {{ total_cm | default(0) }};
+    const total_cs = {{ total_cs | default(0) }};
+    const afiliados = {{ afiliados | default({'si':0,'no':0}) | tojson | safe }};
+    const conteo_contactos = {{ conteo_contactos | default({}) | tojson | safe }};
+    const comites_sector = {{ comites_sector | default({'cde':{'con_sector':0,'sin_sector':0},'cm':{'con_sector':0,'sin_sector':0}}) | tojson | safe }};
+    const top_municipios = {{ top_municipios | default([]) | tojson | safe }};
+    const top_estados = {{ top_estados | default([]) | tojson | safe }};
+    const registros_municipios_prioritarios = {{ registros_municipios_prioritarios | default({}) | tojson | safe }};
+    const seccionesStats = {{ secciones_prioritarias_stats | tojson | safe }};
+
+    // Función para gráficas de pastel
+    function crearGraficoPie(id, labels, data, colors){
+        const ctx = document.getElementById(id);
+        if(ctx){
+            new Chart(ctx, { 
+                type:'pie', 
+                data:{ labels:labels, datasets:[{data:data, backgroundColor:colors}] },
+                options: { responsive:true, plugins:{legend:{position:'bottom'}} }
+            });
+        }
+    }
+
+    // Función para gráficas de barras
+    function crearGraficoBar(id, labels, data, color){
+        const ctx = document.getElementById(id);
+        if(ctx){
+            new Chart(ctx, {
+                type:'bar',
+                data:{ labels:labels, datasets:[{label:'Registros', data:data, backgroundColor:color}] },
+                options:{ 
+                    responsive:true, 
+                    maintainAspectRatio:false, 
+                    scales:{y:{beginAtZero:true, ticks:{precision:0}}} ,
+                    plugins:{legend:{display:false}}
+                }
+            });
+        }
+    }
+
+    // --- Gráficas principales ---
+    crearGraficoPie('graficoDistribucion',['CDE','CM','CS'],[total_cde,total_cm,total_cs],[primaryColor,secondaryColor,darkColor]);
+    crearGraficoPie('graficoAfiliados',['Afiliados','No Afiliados'],[afiliados.si||0,afiliados.no||0],[greenColor,secondaryColor]);
+
+    // Contactos
+    ['correo','facebook','instagram','twitter','tiktok','celular'].forEach(campo => {
+        const con = (conteo_contactos[campo] && conteo_contactos[campo].con) || 0;
+        const sin = (conteo_contactos[campo] && conteo_contactos[campo].sin) || 0;
+        crearGraficoPie(`grafico_${campo}`, ['Con '+campo,'Sin '+campo], [con, sin], [primaryColor, secondaryColor]);
+    });
+
+    // CDE y CM con/sin sector
+    crearGraficoPie('graficoCDE',['Con sector','Sin sector'], [comites_sector.cde.con_sector||0, comites_sector.cde.sin_sector||0], [primaryColor, secondaryColor]);
+    crearGraficoPie('graficoCM',['Con sector','Sin sector'], [comites_sector.cm.con_sector||0, comites_sector.cm.sin_sector||0], [primaryColor, secondaryColor]);
+
+    // Municipios y Estados
+    crearGraficoBar('graficoMunicipios', top_municipios.map(m=>m.municipio||'N/A'), top_municipios.map(m=>m.total||0), primaryColor);
+    crearGraficoBar('graficoEstados', top_estados.map(e=>e.estado||'N/A'), top_estados.map(e=>e.total||0), primaryColor);
+
+    // Municipios prioritarios
+    crearGraficoBar('graficoMunicipiosPrioritarios', Object.keys(registros_municipios_prioritarios), Object.values(registros_municipios_prioritarios).map(v => v||0), primaryColor);
+
+    // Secciones prioritarias
+    const ctxSecciones = document.getElementById('graficoSeccionesPrioritarias');
+    if(ctxSecciones && seccionesStats.total > 0){
+        new Chart(ctxSecciones, {
+            type: 'pie',
+            data: {
+                labels: ['Registradas','Sin registro'],
+                datasets: [{
+                    data: [seccionesStats.registradas, seccionesStats.total - seccionesStats.registradas],
+                    backgroundColor: [greenColor, secondaryColor]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+// Colores específicos para comités
+const coloresComites = {
+    'CDE': '#dc3545', // rojo
+    'CM': '#000000',  // negro
+    'CS': '#6c757d'  // gris
+};
+
+// Crear gráfico de distribución de comités
+crearGraficoPie(
+    'graficoDistribucion',
+    ['CDE','CM','CS'],
+    [total_cde,total_cm,total_cs],
+    [coloresComites['CDE'], coloresComites['CM'], coloresComites['CS']]
+);
+
+});
+
+
+</script>
+{% endblock %}
+

@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}Búsqueda Avanzada{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-search me-2"></i>
+            Búsqueda Avanzada
+        </h2>
+        <a href="{{ url_for('formulario') }}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Volver
+        </a>
+    </div>
+
+    <!-- Filtros -->
+    <form method="get" action="{{ url_for('busqueda_avanzada') }}" class="card card-body mb-4">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Tipo de Comité</label>
+                <select name="tipo_comite" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="CDE" {{ 'selected' if request.args.get('tipo_comite') == 'CDE' else '' }}>CDE</option>
+                    <option value="CM" {{ 'selected' if request.args.get('tipo_comite') == 'CM' else '' }}>CM</option>
+                    <option value="CS" {{ 'selected' if request.args.get('tipo_comite') == 'CS' else '' }}>CS</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select name="estado" id="estado" class="form-select">
+                    <option value="">Todos</option>
+                    {% for e in estados %}
+                        <option value="{{ e }}" {{ 'selected' if request.args.get('estado') == e else '' }}>{{ e }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Municipio</label>
+                <select name="municipio" id="municipio" class="form-select">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Sector</label>
+                <select name="sector" class="form-select">
+                    <option value="">Todos</option>
+                    {% for s in sectores %}
+                        <option value="{{ s }}" {{ 'selected' if request.args.get('sector') == s else '' }}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="row g-3 mt-2">
+            <div class="col-md-3">
+                <label class="form-label">Nombre</label>
+                <input type="text" name="nombre" value="{{ request.args.get('nombre','') }}" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Apellido</label>
+                <input type="text" name="apellido" value="{{ request.args.get('apellido','') }}" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Cargo</label>
+                <input type="text" name="cargo" value="{{ request.args.get('cargo','') }}" class="form-control">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search me-2"></i>Buscar</button>
+            </div>
+        </div>
+        <div class="row g-3 mt-2">
+            <div class="col-md-6 d-flex align-items-end">
+                <button type="button" class="btn btn-secondary w-100" onclick="limpiarFiltros()">
+                    <i class="fas fa-eraser me-2"></i>Limpiar Filtros
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Resultados -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-list me-2"></i>Resultados</span>
+            <div>
+                <button class="btn btn-sm btn-outline-secondary" onclick="toggleVista('tabla')"><i class="fas fa-table"></i></button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="toggleVista('tarjetas')"><i class="fas fa-th"></i></button>
+                <button class="btn btn-sm btn-success" onclick="exportarResultados()"><i class="fas fa-file-excel"></i></button>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if resultados %}
+                <div id="vistaTabla">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Nombre</th>
+                                <th>Cargo</th>
+                                <th>Estado</th>
+                                <th>Municipio</th>
+                                <th>Sector</th>
+                                <th>Fecha Registro</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for registro in resultados %}
+                            <tr>
+                                <td>{{ registro.tipo }}</td>
+                                <td>{{ registro.nombre }} {{ registro.apellido_p }}</td>
+                                <td>{{ registro.cargo }}</td>
+                                <td>{{ registro.estado }}</td>
+                                <td>{{ registro.municipio }}</td>
+                                <td>{{ registro.sector or '-' }}</td>
+                                <td>{{ registro.fecha_registro.strftime('%d/%m/%Y') if registro.fecha_registro else '-' }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="verDetalle('{{ registro.tipo }}', {{ registro.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div id="vistaTarjetas" style="display:none;">
+                    <div class="row">
+                        {% for registro in resultados %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ registro.nombre }} {{ registro.apellido_p }}</h5>
+                                    <p class="card-text"><strong>{{ registro.tipo }}</strong> - {{ registro.cargo }}</p>
+                                    <p class="card-text"><small>{{ registro.estado }} - {{ registro.municipio }}</small></p>
+                                    <p class="card-text"><span class="badge bg-secondary">{{ registro.sector or 'Sin sector' }}</span></p>
+                                </div>
+                                <div class="card-footer text-end">
+                                    <button class="btn btn-sm btn-primary" onclick="verDetalle('{{ registro.tipo }}', {{ registro.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Paginación -->
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('busqueda_avanzada', page=pagination.prev_num, **request.args.to_dict()) }}">Anterior</a>
+                        </li>
+                        {% endif %}
+                        {% for p in pagination.iter_pages() %}
+                            {% if p %}
+                                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('busqueda_avanzada', page=p, **request.args.to_dict()) }}">{{ p }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled"><span class="page-link">…</span></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('busqueda_avanzada', page=pagination.next_num, **request.args.to_dict()) }}">Siguiente</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <p>No se encontraron registros</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalle -->
+<div class="modal fade" id="modalDetalle" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Detalle del Registro</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="detalleContenido">Cargando...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Fallback App.notifications
+const App = {
+    notifications: {
+        success: (msg) => alert(msg),
+        warning: (msg) => alert(msg)
+    }
+};
+
+const MUNICIPIOS_POR_ESTADO = {{ municipios_por_estado | tojson | safe }};
+
+document.addEventListener('DOMContentLoaded', function(){
+    const estadoSel = document.getElementById('estado');
+    const municipioSel = document.getElementById('municipio');
+    function cargarMunicipios(){
+        const estado = estadoSel.value;
+        municipioSel.innerHTML = '<option value="">Todos</option>';
+        if(MUNICIPIOS_POR_ESTADO[estado]){
+            MUNICIPIOS_POR_ESTADO[estado].forEach(m=>{
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                municipioSel.appendChild(opt);
+            });
+        }
+        municipioSel.value = "{{ request.args.get('municipio','') }}";
+    }
+    estadoSel.addEventListener('change', cargarMunicipios);
+    cargarMunicipios();
+});
+
+function toggleVista(vista){
+    document.getElementById('vistaTabla').style.display = (vista==='tabla'?'block':'none');
+    document.getElementById('vistaTarjetas').style.display = (vista==='tarjetas'?'block':'none');
+}
+
+function exportarResultados(){
+    const seleccionados = document.querySelectorAll('input[name="seleccion"]:checked');
+    if(seleccionados.length===0){
+        App.notifications.warning('Seleccione al menos un registro para exportar.');
+        return;
+    }
+    App.notifications.success(`Exportando ${seleccionados.length} registros...`);
+}
+
+function verDetalle(tipo,id){
+    document.getElementById('detalleContenido').innerHTML = "Cargando...";
+    const modal = new bootstrap.Modal(document.getElementById('modalDetalle'));
+    modal.show();
+    setTimeout(()=>{
+        document.getElementById('detalleContenido').innerHTML =
+            `<p><strong>Tipo:</strong> ${tipo}</p><p><strong>ID:</strong> ${id}</p><p>Más información aquí...</p>`;
+    },500);
+}
+
+function limpiarFiltros(){
+    window.location.href = window.location.pathname;
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Administración{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="text-center mb-4">Panel de Administración</h1>
+
+    <!-- Pestañas -->
+    <ul class="nav nav-tabs" id="adminTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="usuarios-tab" data-bs-toggle="tab" data-bs-target="#usuarios" type="button" role="tab">Gestión de Usuarios</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="reportes-tab" data-bs-toggle="tab" data-bs-target="#reportes" type="button" role="tab">Reportes Avanzados</button>
+        </li>
+    </ul>
+
+    <div class="tab-content mt-3" id="adminTabContent">
+        <!-- Gestión de Usuarios -->
+        <div class="tab-pane fade show active" id="usuarios" role="tabpanel">
+            <div class="row">
+                <div class="col-md-6">
+                    <h3>Crear Usuario</h3>
+                    <form id="crearUsuarioForm" method="post" action="{{ url_for('crear_usuario') }}">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Usuario</label>
+                            <input type="text" class="form-control" name="username" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Contraseña</label>
+                            <input type="password" class="form-control" name="password" id="password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="rol" class="form-label">Rol</label>
+                            <select class="form-select" name="rol" id="rol" required>
+                                <option value="usuario">Usuario</option>
+                                <option value="admin">Administrador</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="estado" class="form-label">Estado</label>
+                            <select class="form-select" name="estado" id="estado" required>
+                                {% for estado in estados %}
+                                    <option value="{{ estado }}">{{ estado }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Crear Usuario</button>
+                    </form>
+                </div>
+
+                <div class="col-md-6">
+                    <h3>Usuarios Existentes</h3>
+                    <input type="text" id="buscarUsuario" class="form-control mb-3" placeholder="Buscar por nombre...">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usuariosTable">
+                            {% for usuario in usuarios %}
+                            <tr data-username="{{ usuario.username }}">
+                                <td>{{ usuario.username }}</td>
+                                <td>{{ usuario.rol }}</td>
+                                <td>{{ usuario.estado }}</td>
+                                <td>
+                                    <form method="post" action="{{ url_for('eliminar_usuario', user_id=usuario.id) }}" class="d-inline">
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reportes Avanzados -->
+        <div class="tab-pane fade" id="reportes" role="tabpanel">
+            <h3>Reportes Avanzados</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <canvas id="graficoEstados" height="300"></canvas>
+                </div>
+                <div class="col-md-6">
+                    <canvas id="graficoComites" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// --- App básico para evitar errores ---
+const App = {
+    notifications: {
+        success: (msg) => alert(msg),
+        info: (msg) => alert(msg)
+    },
+    confirmDialog: {
+        show: (msg, callback) => {
+            if (confirm(msg)) callback();
+        }
+    }
+};
+
+// --- Buscar Usuario ---
+document.getElementById('buscarUsuario').addEventListener('keyup', function() {
+    const filtro = this.value.toLowerCase();
+    document.querySelectorAll('#usuariosTable tr').forEach(fila => {
+        const usuario = fila.dataset.username.toLowerCase();
+        fila.style.display = usuario.includes(filtro) ? '' : 'none';
+    });
+});
+
+// --- Chart.js ---
+document.addEventListener("DOMContentLoaded", function () {
+    const ctxEstados = document.getElementById('graficoEstados');
+    if (ctxEstados) {
+        new Chart(ctxEstados, {
+            type: 'bar',
+            data: {
+                labels: {{ top_estados | map(attribute='estado') | list | tojson | safe }},
+                datasets: [{
+                    label: 'Registros por Estado',
+                    data: {{ top_estados | map(attribute='total') | list | tojson | safe }},
+                    backgroundColor: '#0d6efd'
+                }]
+            }
+        });
+    }
+
+    const ctxComites = document.getElementById('graficoComites');
+    if (ctxComites) {
+        new Chart(ctxComites, {
+            type: 'pie',
+            data: {
+                labels: ['CDE','CM','CS'],
+                datasets: [{
+                    data: [{{ total_cde or 0 }}, {{ total_cm or 0 }}, {{ total_cs or 0 }}],
+                    backgroundColor: ['#dc3545','#6c757d','#198754']
+                }]
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
